@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Face Recognition System</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a35;
+      --muted: #8aa0ff;
+      --accent: #4f8cff;
+      --good: #19c37d;
+      --text: #e6ebff;
+      --error: #ff4444;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+        Helvetica, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% -10%, #1c2855, #0b1020);
+      color: var(--text);
+      padding: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 28px;
+      margin: 0 0 8px;
+      letter-spacing: 0.3px;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    .panel {
+      background: linear-gradient(180deg, #0d1633, #0b132b);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 16px;
+      color: var(--accent);
+      margin: 0 0 16px;
+      letter-spacing: 0.3px;
+      font-weight: 600;
+    }
+    .upload-area {
+      border: 2px dashed rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 16px;
+    }
+    .upload-area:hover {
+      border-color: var(--accent);
+      background: rgba(79, 140, 255, 0.05);
+    }
+    .upload-area.dragover {
+      border-color: var(--good);
+      background: rgba(25, 195, 125, 0.1);
+    }
+    input[type="file"] {
+      display: none;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #6a9fff;
+      transform: translateY(-1px);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .image-container {
+      background: #0a1330;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 16px;
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .image-container img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .image-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .status.success {
+      background: rgba(25, 195, 125, 0.15);
+      border: 1px solid rgba(25, 195, 125, 0.3);
+      color: var(--good);
+    }
+    .status.error {
+      background: rgba(255, 68, 68, 0.15);
+      border: 1px solid rgba(255, 68, 68, 0.3);
+      color: var(--error);
+    }
+    .status.info {
+      background: rgba(79, 140, 255, 0.15);
+      border: 1px solid rgba(79, 140, 255, 0.3);
+      color: var(--accent);
+    }
+    .detection-result {
+      background: #0a1330;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 8px 0;
+    }
+    .detection-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--good);
+      margin-bottom: 4px;
+    }
+    .detection-confidence {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .detections-log {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .log-entry {
+      background: #0a1330;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+    .log-timestamp {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .log-name {
+      color: var(--text);
+      font-weight: 600;
+    }
+    code {
+      background: rgba(255,255,255,0.05);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .endpoint-info {
+      background: rgba(79, 140, 255, 0.1);
+      border: 1px solid rgba(79, 140, 255, 0.2);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .endpoint-info h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--accent);
+    }
+    .endpoint-info code {
+      display: block;
+      background: rgba(0,0,0,0.3);
+      padding: 8px;
+      border-radius: 4px;
+      margin: 8px 0;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎥 ESP32 Face Recognition System</h1>
+    <p class="subtitle">Upload images to detect and identify faces using OpenCV + TensorFlow</p>
+
+    <!-- Upload Panel -->
+    <div class="panel">
+      <h2 class="section-title">Test Image Upload</h2>
+      <div class="upload-area" id="uploadArea">
+        <p style="margin: 0; font-size: 16px; color: var(--muted);">
+          📤 Drag & drop an image here or click to select
+        </p>
+        <input type="file" id="fileInput" accept="image/*" />
+      </div>
+      <button id="uploadBtn" disabled>Process Image</button>
+      
+      <div id="statusMessage"></div>
+
+      <!-- Results Grid -->
+      <div class="grid">
+        <div class="image-container">
+          <div class="image-label">Original Image</div>
+          <img id="originalImg" style="display: none;" />
+        </div>
+        <div class="image-container">
+          <div class="image-label">Processed Image</div>
+          <img id="processedImg" style="display: none;" />
+        </div>
+      </div>
+
+      <!-- Detection Results -->
+      <div id="detectionResults"></div>
+    </div>
+
+    <!-- Recent Detections Log -->
+    <div class="panel">
+      <h2 class="section-title">Recent Detections</h2>
+      <button id="refreshBtn">Refresh Log</button>
+      <div class="detections-log" id="detectionsLog">
+        <p style="color: var(--muted); text-align: center;">Loading...</p>
+      </div>
+    </div>
+
+    <!-- ESP32 Endpoint Info -->
+    <div class="panel">
+      <h2 class="section-title">ESP32 Integration</h2>
+      <div class="endpoint-info">
+        <h3>POST Endpoint:</h3>
+        <code>http://your-server-ip:5000/esp32</code>
+        
+        <h3 style="margin-top: 16px;">Example ESP32 Code:</h3>
+        <code style="white-space: pre-wrap;">
+// Arduino ESP32 CAM Example
+#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+
+const char* serverUrl = "http://192.168.1.100:5000/esp32";
+
+void sendImage(uint8_t* imageData, size_t imageSize) {
+  HTTPClient http;
+  http.begin(serverUrl);
+  http.addHeader("Content-Type", "multipart/form-data");
+  
+  // Create multipart form data
+  String boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW";
+  String head = "--" + boundary + "\r\n";
+  head += "Content-Disposition: form-data; name=\"image\"; filename=\"esp32.jpg\"\r\n";
+  head += "Content-Type: image/jpeg\r\n\r\n";
+  String tail = "\r\n--" + boundary + "--\r\n";
+  
+  int httpResponseCode = http.POST(imageData, imageSize);
+  http.end();
+}
+        </code>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const statusMessage = document.getElementById('statusMessage');
+    const originalImg = document.getElementById('originalImg');
+    const processedImg = document.getElementById('processedImg');
+    const detectionResults = document.getElementById('detectionResults');
+    const detectionsLog = document.getElementById('detectionsLog');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    let selectedFile = null;
+
+    // Upload area click
+    uploadArea.addEventListener('click', () => fileInput.click());
+
+    // Drag and drop
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      if (!file.type.startsWith('image/')) {
+        showStatus('Please select an image file', 'error');
+        return;
+      }
+      
+      selectedFile = file;
+      uploadBtn.disabled = false;
+      
+      // Show preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        originalImg.src = e.target.result;
+        originalImg.style.display = 'block';
+        processedImg.style.display = 'none';
+        detectionResults.innerHTML = '';
+      };
+      reader.readAsDataURL(file);
+      
+      showStatus(`Selected: ${file.name}`, 'info');
+    }
+
+    // Upload button
+    uploadBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      
+      uploadBtn.disabled = true;
+      showStatus('Processing image...', 'info');
+      
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+      
+      try {
+        const response = await fetch('/api/test-upload', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          showStatus(`Success! Found ${data.num_detections} face(s)`, 'success');
+          
+          // Show processed image
+          processedImg.src = '/' + data.processed_image;
+          processedImg.style.display = 'block';
+          
+          // Show detection results
+          if (data.detections.length > 0) {
+            detectionResults.innerHTML = '<h3 style="margin-top: 20px; color: var(--accent);">Detections:</h3>';
+            data.detections.forEach(det => {
+              const div = document.createElement('div');
+              div.className = 'detection-result';
+              div.innerHTML = `
+                <div class="detection-name">${det.name}</div>
+                <div class="detection-confidence">Confidence: ${det.confidence}</div>
+              `;
+              detectionResults.appendChild(div);
+            });
+          } else {
+            detectionResults.innerHTML = '<p style="color: var(--muted); margin-top: 20px;">No faces detected</p>';
+          }
+          
+          // Refresh log
+          loadDetections();
+        } else {
+          showStatus('Error: ' + (data.error || 'Unknown error'), 'error');
+        }
+      } catch (error) {
+        showStatus('Error: ' + error.message, 'error');
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+
+    function showStatus(message, type) {
+      statusMessage.innerHTML = `<div class="status ${type}">${message}</div>`;
+    }
+
+    // Load recent detections
+    async function loadDetections() {
+      try {
+        const response = await fetch('/api/detections');
+        const data = await response.json();
+        
+        if (data.length === 0) {
+          detectionsLog.innerHTML = '<p style="color: var(--muted); text-align: center;">No detections yet</p>';
+          return;
+        }
+        
+        detectionsLog.innerHTML = '';
+        data.forEach(entry => {
+          const div = document.createElement('div');
+          div.className = 'log-entry';
+          div.innerHTML = `
+            <div class="log-timestamp">${entry.timestamp}</div>
+            <div class="log-name">${entry.person_name}</div>
+            <div style="color: var(--muted); font-size: 12px;">Confidence: ${(parseFloat(entry.confidence) * 100).toFixed(1)}%</div>
+          `;
+          detectionsLog.appendChild(div);
+        });
+      } catch (error) {
+        detectionsLog.innerHTML = '<p style="color: var(--error); text-align: center;">Error loading detections</p>';
+      }
+    }
+
+    // Refresh button
+    refreshBtn.addEventListener('click', loadDetections);
+
+    // Load detections on page load
+    loadDetections();
+  </script>
+</body>
+</html>

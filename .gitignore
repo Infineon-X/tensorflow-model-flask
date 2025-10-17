@@ -1,0 +1,28 @@
+.env
+node_modules
+package-lock.json
+.venv
+my_model/
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pyw
+*.pyz
+
+# Flask image uploads and processing
+images/received/
+images/processed/
+detections.csv
+
+# Python virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
